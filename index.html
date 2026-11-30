@@ -2085,7 +2085,7 @@ const add=m=>setMsgs(x=>[...x,{k:Math.random().toString(36).slice(2),...m}]);
 const chamar=async contents=>{// tira imagens de mensagens antigas (economiza)
 const enx=contents.map((c,i)=>i<contents.length-6?{...c,parts:c.parts.map(p=>p.inlineData?{text:'[anexo enviado antes]'}:p)}:c);
 const{data,error}=await sb.functions.invoke('money-ia',{body:{contexto:iaContexto(dbRef.current),contents:enx,tools:IA_DECL}});
-if(error){let msg=error.message||String(error);try{const b=error.context&&await error.context.json();if(b&&b.error)msg=b.error;}catch(_){}throw new Error(msg);}if(data&&data.error)throw new Error(data.error);return data.content;};
+if(error){let msg=error.message||String(error);try{const b=error.context&&await error.context.json();if(b&&b.error)msg=b.error;}catch(_){}if(/Failed to send a request/i.test(msg)||error.name==='FunctionsFetchError')msg='Não consegui falar com a função money-ia no Supabase. Quase sempre é: (1) a função ainda não foi publicada (deploy) ou o nome não é exatamente money-ia; ou (2) ela deu erro ao iniciar — veja Edge Functions → money-ia → Logs.';else if(/non-2xx|404/i.test(msg))msg='A função money-ia respondeu com erro: '+msg+'. Veja Edge Functions → money-ia → Logs.';throw new Error(msg);}if(data&&data.error)throw new Error(data.error);return data.content;};
 const fr=(c,resp)=>({functionResponse:{...(c.id?{id:c.id}:{}),name:c.name,response:resp}});
 const rodar=async cont=>{setLd(true);try{for(let passo=0;passo<8;passo++){const r=await chamar(cont);cont=[...cont,r];contRef.current=cont;
 const tx=(r.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('').trim();if(tx)add({de:'ia',txt:tx});
