@@ -3172,9 +3172,9 @@ const ingsOrd=[...c.ings].sort((a,b)=>b._custo-a._custo);
 const tabB=(id,l)=>h('button',{key:id,onClick:()=>setAba(id),style:{background:'none',border:'none',borderBottom:'2px solid '+(aba===id?EST_UI.txt:'transparent'),color:aba===id?EST_UI.txt:EST_UI.mut,fontWeight:aba===id?700:500,fontSize:13,padding:'10px 0',marginRight:20,cursor:'pointer'}},l);
 const stat=(l,v,s,col)=>h('div',{style:{padding:'12px 14px',background:EST_UI.soft,borderRadius:10}},h('div',{style:{fontSize:11,color:EST_UI.mut}},l),h('div',{style:{fontSize:15,fontWeight:700,marginTop:3,color:col||EST_UI.txt,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap'}},v),s?h('div',{style:{fontSize:11,color:EST_UI.sub,marginTop:1}},s):null);
 const linha=(l,v,b,col)=>h('div',{style:{display:'flex',justifyContent:'space-between',gap:12,padding:'9px 0',borderBottom:'1px solid '+EST_UI.line,fontSize:13,fontWeight:b?700:400}},h('span',{style:{color:b?EST_UI.txt:EST_UI.mut}},l),h('span',{style:{fontVariantNumeric:'tabular-nums',color:col||EST_UI.txt}},v));
-return h('div',{style:{position:'fixed',inset:0,zIndex:450}},
-h('div',{onClick:close,style:{position:'absolute',inset:0,background:'rgba(15,23,42,0.28)'}}),
-h('div',{style:{position:'absolute',top:0,right:0,bottom:0,width:'min(520px,100vw)',background:'#fff',boxShadow:'-12px 0 40px rgba(15,23,42,0.15)',display:'flex',flexDirection:'column',color:EST_UI.txt}},
+return h('div',{style:{position:'fixed',inset:0,zIndex:450,display:'flex',alignItems:'center',justifyContent:'center',padding:'16px'}},
+h('div',{onClick:close,style:{position:'absolute',inset:0,background:'rgba(15,23,42,0.38)'}}),
+h('div',{style:{position:'relative',width:'min(680px,100%)',maxHeight:'min(88vh,900px)',background:'#fff',borderRadius:18,boxShadow:'0 24px 70px rgba(15,23,42,0.28)',display:'flex',flexDirection:'column',overflow:'hidden',color:EST_UI.txt,animation:'fadeUp 0.18s ease'}},
 h('div',{style:{padding:'18px 20px 0',borderBottom:'1px solid '+EST_UI.line}},
 h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:10}},
 h('div',{style:{minWidth:0}},h('div',{style:{display:'flex',alignItems:'center',gap:7,fontSize:12,color:EST_UI.mut}},estDot(cor,7),c.rec?'Recheio':'Produto',' · ',h('span',{style:{color:st.k==='ok'?'#16a34a':st.c,fontWeight:600}},st.l)),h('div',{style:{fontSize:19,fontWeight:800,marginTop:4,letterSpacing:'-0.3px'}},f.nome_cw||f.nome),f.nome_cw&&f.nome_cw!==f.nome?h('div',{style:{fontSize:12,color:EST_UI.sub}},'interno: '+f.nome):null),
