@@ -4226,7 +4226,11 @@ const disponiveisParaAdd=(estoque||[]).filter(e=>e.id&&!String(e.id).startsWith(
 
 const salvarNovaProducao=async()=>{
 // 1. Baixa os ingredientes do estoque (pula se "não descontar insumos" estiver marcado)
-if(!naoDescontarInsumo){for(const c of checagem){if(c.item){const rD=await estAplicarDelta(c.item.id,-c.necessario);if(!rD.ok){toast('Erro ao baixar '+c.item.nome,true);continue;}await registrarMovEstoque(uid,{estoqueId:String(c.item.id),nomeItem:c.item.nome,tipo:'saida',quantidade:c.necessario,saldoAntes:rD.antes,saldoDepois:rD.depois,motivo:'consumo_producao',descricao:'Consumo em produção de '+ficha.nome+' em '+FD(data)});}}}
+if(!naoDescontarInsumo){// itens diferentes em paralelo; o mesmo item repetido vira uma baixa só
+const grp=new Map();for(const c of checagem){if(!c.item||!(Number(c.necessario)>0))continue;const k=String(c.item.id);const g=grp.get(k);if(g)g.q+=Number(c.necessario);else grp.set(k,{item:c.item,q:Number(c.necessario)});}
+await Promise.all([...grp.values()].map(async g=>{const rD=await estAplicarDelta(g.item.id,-g.q);if(!rD.ok){toast('Erro ao baixar '+g.item.nome,true);return;}await registrarMovEstoque(uid,{estoqueId:String(g.item.id),nomeItem:g.item.nome,tipo:'saida',quantidade:Math.round(g.q*1e6)/1e6,saldoAntes:rD.antes,saldoDepois:rD.depois,motivo:'consumo_producao',descricao:'Consumo em produção de '+ficha.nome+' em '+FD(data)});}));}
+// 3 (em paralelo com a entrada do produto). Lançamento de despesa (custo de produção)
+const lancP=sb.from('lancamentos').insert({user_id:uid,tipo:'despesa',descricao:'Produção: '+qtdN+'x '+ficha.nome,valor:parseFloat(custoTotal.toFixed(2)),data,venc:data,data_pag:data,pago:true,categoria:'4.1.1.1 Ingredientes Consumidos',forma_pag:'',obs:'producao_interna'}).select().single();
 // 2. Dá entrada no produto acabado — cookie ou recheio
 const isRecheioFicha=ficha.categoria==='Recheio';const catProd=isRecheioFicha?'Recheio':'Cookie';const unidProd='un';const qtdProduzida=qtdN;
 const{data:prodExistente}=await sb.from('estoque').select('*').eq('user_id',uid).ilike('nome',ficha.nome).eq('categoria',catProd).order('qtd',{ascending:false}).limit(1).maybeSingle();let prodAcabadoId=prodExistente?.id;let saldoApos;
@@ -4234,7 +4238,7 @@ if(prodExistente){saldoApos=Number(prodExistente.qtd||0)+qtdProduzida;await sb.f
 else{saldoApos=qtdProduzida;const{data:novoItem}=await sb.from('estoque').insert({user_id:uid,nome:ficha.nome,categoria:catProd,unidade:unidProd,qtd:qtdProduzida,qtd_embalagem:1,qtd_estoque:qtdProduzida,minimo:0,custo:isRecheioFicha?custoTotal/qtdProduzida:custoUnitario,fornecedor:''}).select().single();prodAcabadoId=novoItem?.id;}
 if(prodAcabadoId){await registrarMovEstoque(uid,{estoqueId:String(prodAcabadoId),nomeItem:ficha.nome,tipo:'entrada',quantidade:qtdProduzida,saldoAntes:saldoApos-qtdProduzida,saldoDepois:saldoApos,motivo:isRecheioFicha?'producao_recheio':'producao_cookie',descricao:'Produção de '+qtdN+' un em '+FD(data)});}
 // 3. Cria lançamento de despesa (custo de produção)
-const{data:lancData}=await sb.from('lancamentos').insert({user_id:uid,tipo:'despesa',descricao:'Produção: '+qtdN+'x '+ficha.nome,valor:parseFloat(custoTotal.toFixed(2)),data,venc:data,data_pag:data,pago:true,categoria:'4.1.1.1 Ingredientes Consumidos',forma_pag:'',obs:'producao_interna'}).select().single();
+const{data:lancData}=await lancP;
 // 4. Registra a produção, salvando o snapshot real dos ingredientes usados (permite editar depois sem depender da ficha)
 await sb.from('producoes').insert({user_id:uid,ficha_id:fichaId,ficha_nome:ficha.nome,quantidade:qtdN,custo_total:parseFloat(custoTotal.toFixed(2)),data,hora,lancamento_id:lancData&&lancData.id||null,ingredientes_usados:ings});
 toast('Produção registrada! '+qtdN+'x '+ficha.nome+' no estoque.',false,true);reload();close();setLd(false);
