@@ -385,7 +385,7 @@ const rotas=React.useMemo(()=>rotasT.rows.map(r=>({...r,paradas:(r.paradas||[]).
 const pidPend=new Set(),pidEnt=new Set();ativas.forEach(r=>(r.paradas||[]).forEach(x=>{if(x.status==='pendente')pidPend.add(String(x.pid));}));rotasHoje.forEach(r=>(r.paradas||[]).forEach(x=>{if(x.status==='entregue')pidEnt.add(String(x.pid));}));
 const FECHADOS=['released','delivered','closed','finished','concluded','canceled','cancelled'];
 const fila=pedsDia.filter(p=>!pidPend.has(String(p.id))&&!pidEnt.has(String(p.id))&&!FECHADOS.includes(p.status));
-const foraApp=pedsDia.filter(p=>p.status==='released'&&!pidPend.has(String(p.id))&&!pidEnt.has(String(p.id)));
+const foraApp=pedsDia.filter(p=>p.status==='released'&&!pidPend.has(String(p.id))&&!pidEnt.has(String(p.id))).sort((a,b)=>{const na=parseInt(a.pedido_id,10),nb=parseInt(b.pedido_id,10);if(!isNaN(na)&&!isNaN(nb)&&na!==nb)return na-nb;return String((a.raw&&a.raw.created_at)||'').localeCompare(String((b.raw&&b.raw.created_at)||''));});
 const entreguesCw=pedsDia.filter(p=>['delivered','closed','finished','concluded'].includes(p.status)&&!pidEnt.has(String(p.id))&&!pidPend.has(String(p.id)));
 const cwSt=React.useMemo(()=>{const m={};todosCw.forEach(p=>{m[String(p.id)]=p.status;});return m;},[todosCw]);
 const CW_ENT=['delivered','closed','finished','concluded'],CW_CANC=['canceled','cancelled','cancel'];
