@@ -4624,7 +4624,9 @@ const invPctTaxa=t=>{const n=parseFloat(String(t||'').replace(',','.').replace(/
 const invIrAliq=dias=>dias<=180?0.225:dias<=360?0.20:dias<=720?0.175:0.15;
 const invDmY=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
 const invYmd=s=>s.slice(6,10)+'-'+s.slice(3,5)+'-'+s.slice(0,2);
-const invBuscarSerie=async(serie,ini,fim)=>{const r=await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.'+serie+'/dados?formato=json&dataInicial='+invDmY(ini)+'&dataFinal='+invDmY(fim));if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const m={};(Array.isArray(j)?j:[]).forEach(x=>{if(x&&x.data&&x.valor!=null)m[invYmd(x.data)]=Number(String(x.valor).replace(',','.'))/100;});return m;};
+const invBuscarSerie=async(serie,ini,fim)=>{// começa 10 dias antes: o BC responde 404 quando o período ainda não tem nenhum dia publicado (ex.: conferiu ontem e o CDI de ontem ainda não saiu)
+const ini2=finAddDias(ini,-10);let r=null;for(let t=0;t<2;t++){try{r=await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.'+serie+'/dados?formato=json&dataInicial='+invDmY(ini2)+'&dataFinal='+invDmY(fim),{headers:{Accept:'application/json'}});}catch(e){r=null;}if(r&&(r.ok||r.status===404))break;await new Promise(z=>setTimeout(z,1500));}
+if(!r)throw new Error('sem conexão');if(r.status===404)return {};if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const m={};(Array.isArray(j)?j:[]).forEach(x=>{if(x&&x.data&&x.valor!=null)m[invYmd(x.data)]=Number(String(x.valor).replace(',','.'))/100;});return m;};
 const INV_AUTO_LOCK={on:false};
 // Lança/atualiza o rendimento estimado. Retorna quantos investimentos mudaram.
 const invAutoCDI=async(uid,invs,movs)=>{if(INV_AUTO_LOCK.on)return 0;const hoje=TODAY();
