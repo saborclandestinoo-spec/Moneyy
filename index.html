@@ -1353,7 +1353,7 @@ const userId=uid||item?.user_id;
 const ehAlmox=!!(item&&(item.almoxarifado===true||item.categoria==='Material de Produção'||item.categoria==='Material de Limpeza'));
 const MOT={entrada:[['compra','Compra'],['devolucao_cliente','Devolução de cliente'],['bonificacao','Bonificação / brinde'],['producao_manual','Produção (manual)'],['entrada_outros','Outros']],saida:[...(ehAlmox?[['saida_almoxarifado','Retirada para uso (almoxarifado)']]:[]),['consumo_interno','Consumo interno / uso'],['perda','Perda / quebra'],['vencimento','Vencido / descarte'],['degustacao','Degustação / amostra'],['devolucao_fornecedor','Devolução ao fornecedor'],['saida_manual','Outros']],ajuste:[['ajuste_inventario','Contagem de inventário']]};
 const[motivo,setMotivo]=React.useState(MOT[tipoInicial||'entrada'][0][0]);
-const[qtd,setQtd]=React.useState('');
+const[qtd,setQtd]=React.useState('');const[emEmb,setEmEmb]=React.useState(true);React.useEffect(()=>{setEmEmb(tipo==='entrada');},[tipo]);
 const[contada,setContada]=React.useState('');
 const[valorTotal,setValorTotal]=React.useState('');
 const[usarCMP,setUsarCMP]=React.useState(true);
@@ -1382,7 +1382,7 @@ const custoFichaItem=React.useMemo(()=>{if(!item||(item.categoria!=='Cookie'&&it
 
 const saldo=Number(item?.qtd||0);
 const custoAtual=Number(item?.custo||0);
-const q=parseFloat(String(qtd).replace(',','.'))||0;
+const embQ=Number(item?.qtd_embalagem||0);const podeEmb=embQ>1&&tipo!=='ajuste';const usaEmb=podeEmb&&emEmb;const qDig=parseFloat(String(qtd).replace(',','.'))||0; const q=usaEmb?qDig*embQ:qDig;
 const vt=parseFloat(String(valorTotal).replace(',','.'));
 const temValor=!isNaN(vt)&&String(valorTotal).trim()!=='';
 const custoEntrada=tipo!=='entrada'?custoAtual:custoFichaItem!=null&&!temValor?custoFichaItem:temValor&&q>0?vt/q:custoAtual;
@@ -1452,7 +1452,7 @@ h('div',{style:{display:'flex',gap:18}},info('Saldo',fq(saldo)+' '+un,saldo<0?'#
 // motivo + qtd
 g('1fr 1fr',[
 h('div',{key:'m'},h(CustomSelect,{label:'Motivo',value:motivo,onChange:setMotivo,options:MOT[tipo].map(([v,l])=>({v,l})),acent:cor})),
-tipo==='ajuste'?h(FloatInput,{key:'c',label:'Quantidade contada ('+un+') *',acent:cor,type:'number',value:contada,onChange:e=>setContada(e.target.value)}):h(FloatInput,{key:'q',label:'Quantidade ('+un+') *',acent:cor,type:'number',value:qtd,onChange:e=>setQtd(e.target.value)})]),
+tipo==='ajuste'?h(FloatInput,{key:'c',label:'Quantidade contada ('+un+') *',acent:cor,type:'number',value:contada,onChange:e=>setContada(e.target.value)}):h('div',{key:'q'},h(FloatInput,{label:'Quantidade ('+(usaEmb?'embalagens':un)+') *',acent:cor,type:'number',value:qtd,onChange:e=>setQtd(e.target.value)}),podeEmb&&h('div',{style:{display:'flex',alignItems:'center',gap:6,marginTop:6,flexWrap:'wrap'}},[[true,'Embalagens ('+fq(embQ)+' '+un+')'],[false,'Unidades ('+un+')']].map(([v,l])=>h('button',{key:String(v),type:'button',onClick:()=>setEmEmb(v),style:{border:'1px solid '+(emEmb===v?cor:'#e2e8f0'),background:emEmb===v?cor+'14':'#fff',color:emEmb===v?cor:'#64748b',borderRadius:999,padding:'4px 10px',fontSize:11.5,fontWeight:700,cursor:'pointer'}},l)),usaEmb&&qDig>0&&h('span',{style:{fontSize:12,fontWeight:700,color:'#0f172a'}},'= '+fq(q)+' '+un)))]),
 tipo==='entrada'?g('1fr 1fr',[h(FloatInput,{key:'v',label:custoFichaItem!=null?'Valor total (vazio = custo da ficha)':'Valor total pago (R$)',acent:cor,type:'number',value:valorTotal,onChange:e=>setValorTotal(e.target.value)}),h('div',{key:'dt'},h(MiniDatePicker,{label:'Data',value:data,onChange:setData,acent:cor,forceOpenLeft:true}))]):h(MiniDatePicker,{label:'Data',value:data,onChange:setData,acent:cor}),
 h('button',{onClick:()=>setDet(v=>!v),style:{background:'none',border:'none',color:'#2563eb',fontSize:12.5,fontWeight:600,cursor:'pointer',padding:'2px 0 10px'}},(det?'− ':'+ ')+(tipo==='entrada'?'Fornecedor, nota fiscal, lote, validade e observação':'Observação')+(!det&&(fornecedor||documento||lote||validade||obs)?' (preenchido)':'')),
 det&&h('div',null,tipo==='entrada'&&g('1fr 1fr',[h(FloatInput,{key:'f',label:'Fornecedor',acent:cor,value:fornecedor,onChange:e=>setFornecedor(e.target.value)}),h(FloatInput,{key:'d',label:'Nº nota / documento',acent:cor,value:documento,onChange:e=>setDocumento(e.target.value)}),h(FloatInput,{key:'l',label:'Lote',acent:cor,value:lote,onChange:e=>setLote(e.target.value)}),h('div',{key:'val'},h(MiniDatePicker,{label:'Validade do lote',value:validade,onChange:setValidade,acent:cor,forceOpenLeft:true}))]),h(FloatInput,{label:'Observação',acent:cor,value:obs,onChange:e=>setObs(e.target.value)})),
